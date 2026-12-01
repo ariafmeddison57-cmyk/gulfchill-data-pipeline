@@ -63,7 +63,7 @@ CREATE TABLE dbo.shipments (
     actual_pickup DATETIME2 NULL,
     scheduled_delivery DATETIME2 NOT NULL,
     actual_delivery DATETIME2 NULL,
-    status NVARCHAR(50) NOT NULL,            -- 'DELIVERED', 'IN_TRANSIT', 'CANCELLED'
+    status NVARCHAR(50) NOT NULL,            -- 'Delivered', 'Scheduled', 'Cancelled'
     distance_km FLOAT NOT NULL,
     pallets INT NOT NULL,
     revenue_qar DECIMAL(12,2) NOT NULL,
@@ -96,10 +96,9 @@ GO
 
 -- 8. Fact Table: IoT Cold-Chain Telematics (High-Frequency Temperature Readings)
 CREATE TABLE dbo.temp_readings (
-    reading_id BIGINT IDENTITY(1,1) PRIMARY KEY,
+    reading_id INT IDENTITY(1,1) PRIMARY KEY,
     shipment_id INT NOT NULL FOREIGN KEY REFERENCES dbo.shipments(shipment_id),
-    reading_timestamp DATETIME2 NOT NULL,
-    recorded_temp_c FLOAT NOT NULL,
-    is_breached BIT NOT NULL DEFAULT 0
+    recorded_at DATETIME2 NOT NULL,
+    temp_c FLOAT NOT NULL
 );
 GO
