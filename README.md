@@ -95,6 +95,7 @@ Time-series event classification engine tracking consecutive sensor fluctuations
 ### 8. Subquery Analytics (`sql/08_subquery_analytics.sql`)
 Begins the subqueries module with a real fleet cost audit:
 * **Dynamic Fuel Cost Audit:** Compares each shipment's fuel cost with a scalar subquery that calculates the current fleet-wide average, then sorts qualifying shipments from highest cost to lowest.
+* **Gold Customer Shipment Audit:** Uses a `WHERE ... IN` subquery to select shipments belonging to Gold-tier customers and ranks them by revenue.
 
 ---
 

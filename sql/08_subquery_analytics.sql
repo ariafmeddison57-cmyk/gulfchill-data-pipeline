@@ -21,3 +21,24 @@ WHERE fuel_cost_qar > (
 )
 ORDER BY fuel_cost_qar DESC;
 GO
+
+-- ============================================================================
+-- Ticket 2: Gold Customer Shipment Audit
+-- Business request: list shipments belonging to Gold-tier customers, ordered
+-- from highest shipment revenue to lowest.
+-- ============================================================================
+
+SELECT
+    shipment_id,
+    customer_id,
+    destination_city,
+    status,
+    revenue_qar
+FROM dbo.shipments
+WHERE customer_id IN (
+    SELECT customer_id
+    FROM dbo.customers
+    WHERE contract_tier = 'Gold'
+)
+ORDER BY revenue_qar DESC;
+GO
