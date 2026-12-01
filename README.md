@@ -46,7 +46,7 @@ The warehouse is structured around operational facts and dimension entities:
 | `dbo.drivers` | Dimension | Certified operators, home distribution centers, hire tenure |
 | `dbo.shipments` | Fact | 6,500+ freight dispatches, pickup/drop-off timestamps, distance, pallet volume, revenue, fuel costs |
 | `dbo.invoices` | Fact | 6,300+ billing statements, credit due dates, and settlement timestamps |
-| `dbo.temp_readings` | Fact (IoT) | 14,000+ IoT sensor readings, excursion breach flags |
+| `dbo.temp_readings` | Fact (IoT) | 14,035 IoT sensor readings (`reading_id`, `shipment_id`, `recorded_at`, `temp_c`) across 6,370 shipments |
 | `dbo.maintenance` | Fact | Fleet overhaul logs, repair costs, and odometer intervals |
 
 ---
@@ -92,6 +92,10 @@ Time-series event classification engine tracking consecutive sensor fluctuations
 * **Time-Series Value Windows:** Implements `LAG()` and `LEAD()` partitioned strictly by `shipment_id` to evaluate temperature delta across consecutive pings without table self-joins.
 * **SLA Shock Classification:** Identifies thermal spikes ($\ge +2.0^\circ\text{C}$), rapid chilling events ($\le -2.0^\circ\text{C}$), and trip origins (`TRIP_START`).
 
+### 8. Subquery Analytics (`sql/08_subquery_analytics.sql`)
+Begins the subqueries module with a real fleet cost audit:
+* **Dynamic Fuel Cost Audit:** Compares each shipment's fuel cost with a scalar subquery that calculates the current fleet-wide average, then sorts qualifying shipments from highest cost to lowest.
+
 ---
 
 ## 📁 Repository Structure
@@ -107,7 +111,8 @@ gulfchill-data-pipeline/
 │   ├── 04_system_reconciliation.sql  # TMS vs ERP reconciliation audit engine
 │   ├── 05_telematics_deduplication.sql # IoT telematics deduplication pipeline
 │   ├── 06_incremental_staging_union.sql # Incremental staging & lineage stacking engine
-│   └── 07_sla_thermal_breach_detection.sql # Automated SLA thermal breach detection
+│   ├── 07_sla_thermal_breach_detection.sql # Automated SLA thermal breach detection
+│   └── 08_subquery_analytics.sql        # Subquery-based business analytics tickets
 └── scripts/
     └── data_profiling.py             # Python data quality audit and profiling suite
 ```
