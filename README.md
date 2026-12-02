@@ -83,7 +83,12 @@ Combines Scheduled, Delivered, and Cancelled rows from `dbo.shipments` using `UN
 Uses `LAG()` and `LEAD()` to compare consecutive sensor readings per shipment. It flags changes of at least +2°C or at most -2°C and identifies each shipment's first reading; these are change thresholds, not checks against the shipment's allowed temperature range.
 
 ### 8. Subquery Analytics (`sql/08_subquery_analytics.sql`)
-Provides dynamic fuel-cost outlier analysis, Gold-customer shipment revenue analysis, and a correlated `NOT EXISTS` query for active shipments without invoices.
+Groups three business analyses in the order they were built:
+* **Fuel Cost Outliers:** A scalar `WHERE` subquery recalculates the fleet's average fuel cost and returns shipments above it. The local dataset returned 2,438 rows.
+* **Gold Customer Shipments:** A `WHERE ... IN` subquery selects shipments belonging to Gold-tier customers, sorted by revenue. The local dataset returned 2,960 rows.
+* **Active Shipments Without Invoices:** A correlated `NOT EXISTS` subquery finds shipments with no invoice while excluding cancelled shipments. The local dataset returned 22 rows, all Scheduled.
+
+These are runnable analytical queries against the existing `Gulfchill` source tables. The counts are local-data baselines and can change when the source data changes.
 
 ---
 
