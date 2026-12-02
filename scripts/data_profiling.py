@@ -1,14 +1,7 @@
-"""
-GulfChill Logistics Pipeline - Automated Data Profiler & Quality Audit
-Author: Ariaf Meddison (@ariafmeddison57-cmyk)
-Description:
-    Performs exploratory data analysis (EDA), null checks, duplicate
-    detection, and schema verification for cold-chain logistics shipments.
-"""
+"""Profile a CSV file with column, summary, null, and duplicate checks."""
 
 import sys
 import pandas as pd
-import numpy as np
 
 def run_data_audit(file_path: str):
     print("=" * 70)
@@ -50,5 +43,8 @@ def run_data_audit(file_path: str):
     print("=" * 70)
 
 if __name__ == "__main__":
-    sample_path = r"C:\Users\USER\Desktop\gulfchill_shipments_practice.csv"
-    run_data_audit(sample_path)
+    if len(sys.argv) != 2:
+        print("Usage: python scripts/data_profiling.py <csv_path>")
+        sys.exit(2)
+
+    run_data_audit(sys.argv[1])

@@ -1,7 +1,7 @@
 -- ==============================================================================
--- GulfChill Logistics Pipeline - Production System Reconciliation Engine
+-- GulfChill Logistics - Shipment-to-Invoice Reconciliation Query
 -- Author: Ariaf Meddison (@ariafmeddison57-cmyk)
--- Domain: Transport Management System (TMS) vs. Financial ERP Billing Audit
+-- Domain: Shipment dispatch records and financial invoice records
 -- 
 -- Objectives:
 --   1. Two-way reconciliation using FULL OUTER JOIN to capture all data skew.

@@ -1,13 +1,12 @@
 -- ==============================================================================
--- GulfChill Logistics Pipeline - Incremental Ingestion & Lineage Stacking Engine
+-- GulfChill Logistics - Shipment Status and Lineage Query
 -- Author: Ariaf Meddison (@ariafmeddison57-cmyk)
 -- Domain: Fleet Dispatch Staging & Source Lineage Tracking
 -- 
 -- Objectives:
---   1. Combine disparate operational subsets using high-performance UNION ALL.
---   2. Inject runtime ingestion timestamps (GETDATE()) for data freshness audits.
---   3. Apply business lineage classification ('historical_record', 'livestream', 'Void').
---   4. Handle full shipment lifecycle (Delivered, Scheduled, and Cancelled dispatches).
+--   1. Combine shipment status subsets from dbo.shipments using UNION ALL.
+--   2. Add a query execution timestamp using GETDATE().
+--   3. Apply a status-based label ('historical_record', 'livestream', 'Void').
 -- ==============================================================================
 
 USE Gulfchill;
@@ -26,7 +25,7 @@ SELECT
         WHEN status = 'Cancelled' THEN 'Void'
     END AS records_lineage
 FROM (
-    -- Stream 1: Active En-Route / Scheduled Dispatches
+    -- Scheduled Dispatches
     SELECT
         shipment_id,
         customer_id,
@@ -39,7 +38,7 @@ FROM (
 
     UNION ALL
 
-    -- Stream 2: Historical Completed Deliveries
+    -- Completed Deliveries
     SELECT
         shipment_id,
         customer_id,
@@ -52,7 +51,7 @@ FROM (
 
     UNION ALL
 
-    -- Stream 3: Voided / Cancelled Orders
+    -- Cancelled Orders
     SELECT
         shipment_id,
         customer_id,

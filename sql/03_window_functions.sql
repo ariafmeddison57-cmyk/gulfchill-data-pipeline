@@ -5,7 +5,7 @@
 --   1. Ranking Functions: Compare ROW_NUMBER(), RANK(), DENSE_RANK(), and NTILE().
 --   2. Common Table Expressions (CTE): Top-N filtering per partition.
 --   3. Aggregate Window Functions: Running totals and partition benchmarking without GROUP BY.
---   4. Moving Frames: Rolling maintenance cost window.
+--   4. Running Frames: Cumulative customer revenue over time.
 -- ==============================================================================
 
 USE Gulfchill;

@@ -4,7 +4,7 @@
 -- Objectives:
 --   1. Handle NULL payment dates dynamically via COALESCE with current system date.
 --   2. Calculate overdue/lead days via DATEDIFF against payment terms.
---   3. Classify aging buckets via multi-branch CASE WHEN logic.
+--   3. Classify invoice payment status via multi-branch CASE WHEN logic.
 --   4. Standardize audit labeling via CONCAT formatting.
 -- ==============================================================================
 

@@ -1,13 +1,12 @@
 -- ==============================================================================
--- GulfChill Logistics Pipeline - IoT Telematics Deduplication & Latest Status Engine
+-- GulfChill Logistics - Latest Shipment Temperature Reading Query
 -- Author: Ariaf Meddison (@ariafmeddison57-cmyk)
 -- Domain: Reefer Fleet Telemetry & IoT Sensor Ingestion
 -- 
 -- Objectives:
 --   1. Isolate the single most recent temperature telemetry reading per shipment.
---   2. Handle high-frequency sensor ping bursts and eliminate network retries.
---   3. Leverage ROW_NUMBER() partitioned by shipment_id and sorted DESC by timestamp.
---   4. Filter in an outer projection (WHERE reading_version = 1) for staging tables.
+--   2. Use ROW_NUMBER() per shipment, ordered by timestamp and reading ID.
+--   3. Return the latest available reading for each shipment.
 -- ==============================================================================
 
 USE Gulfchill;
@@ -24,10 +23,10 @@ FROM (
         shipment_id,
         recorded_at,
         temp_c,
-        -- Sort DESC so rank 1 always represents the latest real-time status:
+        -- Sort DESC so rank 1 represents the latest available reading:
         ROW_NUMBER() OVER(
             PARTITION BY shipment_id 
-            ORDER BY recorded_at DESC
+            ORDER BY recorded_at DESC, reading_id DESC
         ) AS reading_version
     FROM dbo.temp_readings
 ) AS t

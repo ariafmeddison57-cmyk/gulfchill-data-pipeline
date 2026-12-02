@@ -51,38 +51,38 @@ The warehouse is structured around operational facts and dimension entities:
 
 ## 📊 SQL Analytics
 
-### 1. Accounts Receivable Aging Engine (`sql/02_ar_aging_pipeline.sql`)
-Solves missing payment tracking via defensive NULL handling and multi-tier aging bucket classification:
-* **Dynamic Effective Dates:** Utilizes `COALESCE(paid_date, CAST(GETDATE() AS DATE))` inside a high-efficiency derived table to evaluate active open debt without repeating calculations.
-* **Lead-Time / Overdue Math:** Implements `DATEDIFF(DAY, due_date, realpaid_date)` to determine exact default durations.
-* **Conditional Aging Logic:** Eliminates edge-case false positives by evaluating NULL states prior to overdue duration boundaries (`Still Unpaid`, `Paid Late`, `Paid Early`, `Paid On Time`).
+### 1. Invoice Payment Status and Days Past Due (`sql/02_ar_aging_pipeline.sql`)
+Classifies invoice payment timing and calculates the number of days between each due date and its payment date, or today's date for an unpaid invoice:
+* Uses `COALESCE(paid_date, CAST(GETDATE() AS DATE))` as the effective payment date.
+* Uses `DATEDIFF(DAY, due_date, realpaid_date)` to calculate days past due (negative values indicate early payment).
+* Labels each row `Still Unpaid`, `Paid Late`, `Paid Early`, or `Paid On Time`. The query does not aggregate balances into day-range aging buckets.
 
 ### 2. Analytical Window Functions (`sql/03_window_functions.sql`)
-Performs multi-partition fleet benchmarking and running metrics without table-locking `GROUP BY` operations:
-* **Partitioned Ranking:** Compares `ROW_NUMBER()`, `RANK()`, `DENSE_RANK()`, and `NTILE(4)` to isolate high-value freight lanes and customer quartiles.
+Ranks shipment revenue and calculates per-customer running totals and averages:
+* **Partitioned Ranking:** Compares `ROW_NUMBER()`, `RANK()`, and `DENSE_RANK()` within each customer, and assigns fleet-wide revenue quartiles with `NTILE(4)`.
 * **Top-N Partition Filtering:** Leverages Common Table Expressions (CTE) to extract the Top 3 shipments per customer.
-* **Rolling Aggregations:** Computes cumulative customer revenue using frame clauses (`ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW`) alongside partition means (`AVG() OVER()`) to evaluate freight margin variance.
+* **Rolling Aggregations:** Computes cumulative customer revenue using a frame clause and compares shipment revenue with the customer's average revenue. It does not calculate profit margin.
 
 ### 3. CSV Data Profiling (`scripts/data_profiling.py`)
 A Python utility for inspecting a local CSV file:
 * Prints column names and data types, numeric summary statistics, and null counts.
 * Reports duplicate `shipment_id` values when that column is present.
-* Reads a local file path configured in the script; it does not connect to SQL Server.
+* Accepts the CSV path as a command-line argument; it does not connect to SQL Server.
 
 ### 4. Shipment-to-Invoice Reconciliation (`sql/04_system_reconciliation.sql`)
 Two-way audit query comparing shipment dispatches with invoice records:
-* **Two-Way Skew Detection:** Leverages `FULL OUTER JOIN` to isolate unbilled deliveries (`MISSING_INVOICE`) and phantom billing records (`ORPHAN_INVOICE`).
-* **Defensive Key Resolution:** Utilizes `COALESCE(s.shipment_id, i.shipment_id)` to preserve tracking references across orphaned records.
-* **Audit State Attribution:** Segregates valid operational cancellations from unbilled pipeline backlog without false positive payment assumptions.
+* Uses `FULL OUTER JOIN` to find shipments without invoices and invoices without matching shipments.
+* Uses `COALESCE(s.shipment_id, i.shipment_id)` to retain the shipment ID on either side of an unmatched row.
+* Labels matched, missing-invoice, and orphan-invoice rows; canceled shipments without invoices receive a separate billing state. The query matches by shipment ID and does not reconcile invoice amounts.
 
 ### 5. Latest Shipment Temperature Reading (`sql/05_telematics_deduplication.sql`)
-Uses `ROW_NUMBER()` partitioned by shipment and ordered by reading time to return the latest available temperature reading for each shipment.
+Uses `ROW_NUMBER()` partitioned by shipment and ordered by reading time, then reading ID to return one deterministic latest reading per shipment.
 
 ### 6. Shipment Status and Lineage Analysis (`sql/06_incremental_staging_union.sql`)
-Combines Scheduled, Delivered, and Cancelled shipment rows using `UNION ALL`, then adds a query-time timestamp and a status-based lineage label.
+Combines Scheduled, Delivered, and Cancelled rows from `dbo.shipments` using `UNION ALL`, then adds a query-time timestamp and a label based on shipment status. It does not ingest separate source streams.
 
 ### 7. Shipment Temperature Change Analysis (`sql/07_sla_thermal_breach_detection.sql`)
-Uses `LAG()` and `LEAD()` to compare consecutive sensor readings per shipment and classify large temperature increases, decreases, and trip starts.
+Uses `LAG()` and `LEAD()` to compare consecutive sensor readings per shipment. It flags changes of at least +2°C or at most -2°C and identifies each shipment's first reading; these are change thresholds, not checks against the shipment's allowed temperature range.
 
 ### 8. Subquery Analytics (`sql/08_subquery_analytics.sql`)
 Provides dynamic fuel-cost outlier analysis and Gold-customer shipment revenue analysis. The Gold customer audit is packaged as a runnable pipeline under `pipelines/gold_customer_shipment_audit/`.
@@ -104,12 +104,12 @@ gulfchill-data-pipeline/
 │           └── 03_run_audit.sql
 ├── sql/
 │   ├── 01_schema_ddl.sql             # Full DDL constraints, keys, and table definitions
-│   ├── 02_ar_aging_pipeline.sql      # Accounts receivable reconciliation & aging engine
+│   ├── 02_ar_aging_pipeline.sql      # Invoice payment status and days-past-due query
 │   ├── 03_window_functions.sql       # Advanced analytical ranking and aggregate window queries
-│   ├── 04_system_reconciliation.sql  # TMS vs ERP reconciliation audit engine
-│   ├── 05_telematics_deduplication.sql # IoT telematics deduplication pipeline
-│   ├── 06_incremental_staging_union.sql # Shipment status and lineage analysis
-│   ├── 07_sla_thermal_breach_detection.sql # Shipment temperature change analysis
+│   ├── 04_system_reconciliation.sql  # Shipment-to-invoice reconciliation query
+│   ├── 05_telematics_deduplication.sql # Latest shipment temperature reading query
+│   ├── 06_incremental_staging_union.sql # Shipment status and lineage query
+│   ├── 07_sla_thermal_breach_detection.sql # Shipment temperature change query
 │   └── 08_subquery_analytics.sql        # Fuel-cost and customer revenue analytics
 └── scripts/
     └── data_profiling.py             # Local CSV profiling utility
@@ -124,7 +124,7 @@ gulfchill-data-pipeline/
 * SQL Server Management Studio (SSMS) or Azure Data Studio
 * An existing `Gulfchill` database with the `dbo.customers` and `dbo.shipments` source tables
 
-The source dataset is local and is not included in this repository. The Gold audit pipeline expects those tables to already exist. The optional CSV profiler requires Python 3.10+ and `pandas`; set its input path in the script before running it.
+The source dataset is local and is not included in this repository. The Gold audit pipeline expects those tables to already exist. The optional CSV profiler requires Python 3.10+ and `pandas`; provide the CSV path as a command-line argument.
 
 ### Local Deployment
 1. **Clone the repository:**
@@ -138,7 +138,7 @@ The source dataset is local and is not included in this repository. The Gold aud
 
 3. **Optionally inspect a CSV:**
    ```bash
-   python scripts/data_profiling.py
+   python scripts/data_profiling.py path/to/shipments.csv
    ```
 
 ---

@@ -8,10 +8,11 @@ Give the Commercial team a current list of shipments belonging to Gold-tier cust
 
 ```mermaid
 flowchart LR
-    A["dbo.customers"] --> C["IN subquery: Gold customer IDs"]
-    B["dbo.shipments"] --> D["Curated analytics view"]
+    A["dbo.customers"] --> C["Select Gold customer IDs"]
+    B["dbo.shipments"] --> D["Filter using IN subquery"]
     C --> D
-    D --> E["Validate Gold-only rows and unique shipments"]
+    D --> G["Publish curated analytics view"]
+    G --> E["Validate Gold-only rows and unique shipments"]
     E --> F["Revenue-sorted audit output"]
 ```
 
