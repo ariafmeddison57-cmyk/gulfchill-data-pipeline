@@ -42,3 +42,22 @@ WHERE customer_id IN (
 )
 ORDER BY revenue_qar DESC;
 GO
+
+-- ============================================================================
+-- Ticket 3: Active Unbilled Shipment Audit
+-- Business request: list non-cancelled shipments with no matching invoice.
+-- ============================================================================
+
+SELECT
+    shipment_id,
+    customer_id,
+    status
+FROM dbo.shipments AS s
+WHERE status <> N'Cancelled'
+  AND NOT EXISTS (
+      SELECT 1
+      FROM dbo.invoices AS i
+      WHERE i.shipment_id = s.shipment_id
+  )
+ORDER BY shipment_id;
+GO

@@ -2,22 +2,26 @@
 
 [![Database](https://img.shields.io/badge/Database-SQL_Server_2019%2B-CC292B?logo=microsoft-sql-server&logoColor=white)](#)
 
-Business-focused SQL Server analytics and reporting for GulfChill's cold-chain logistics operation. This repository contains a relational schema, operational analytics, a CSV profiling utility, and a packaged Gold-customer reporting pipeline. The pipeline runs manually in SQL Server; scheduled orchestration is not configured.
+Business-focused SQL Server analytics and reporting for GulfChill's cold-chain logistics operation. This repository contains a relational schema, operational analytics, a CSV profiling utility, and packaged reporting pipelines. The pipelines run manually in SQL Server; scheduled orchestration is not configured.
 
 ---
 
-## 📌 Current Pipeline Project
+## 📌 Reporting Pipeline Projects
 
 ```mermaid
 flowchart LR
-    A["dbo.customers"] --> C["Gold customer IN subquery"]
-    B["dbo.shipments"] --> C
-    C --> D["analytics.vw_gold_customer_shipment_audit"]
-    D --> E["Output validation"]
-    E --> F["Revenue-sorted audit report"]
+    A["dbo.customers"] --> B["Gold customer IN filter"]
+    S["dbo.shipments"] --> B
+    B --> C["Gold audit view"]
+    C --> D["Validate and report"]
+    S2["dbo.shipments"] --> E["Exclude Cancelled"]
+    E --> F["NOT EXISTS invoice check"]
+    I["dbo.invoices"] --> F
+    F --> G["Active unbilled audit view"]
+    G --> H["Validate and report"]
 ```
 
-The [Gold Customer Shipment Audit](pipelines/gold_customer_shipment_audit/README.md) is the first packaged pipeline project. It publishes a current reporting view, validates its output, and provides an ordered report query. It runs manually in SQL Server Management Studio.
+The [Gold Customer Shipment Audit](pipelines/gold_customer_shipment_audit/README.md) and [Active Unbilled Shipment Audit](pipelines/active_unbilled_shipments_audit/README.md) each publish a current reporting view, validate its output, and provide a report query. They run manually in SQL Server Management Studio.
 
 ---
 
@@ -28,7 +32,7 @@ In cold-chain refrigerated logistics, operations face strict operational and com
 2. **On-Time Delivery Compliance:** Dynamic lead-time tracking between scheduled and actual delivery stamps.
 3. **Working Capital & Delayed Receivables:** Hundreds of active commercial accounts where delayed customer payments risk operational liquidity.
 
-The analytics address these business areas through SQL reports and the packaged Gold customer audit pipeline.
+The analytics address these business areas through SQL reports and packaged customer revenue and unbilled shipment audit pipelines.
 
 ---
 
@@ -85,7 +89,7 @@ Combines Scheduled, Delivered, and Cancelled rows from `dbo.shipments` using `UN
 Uses `LAG()` and `LEAD()` to compare consecutive sensor readings per shipment. It flags changes of at least +2°C or at most -2°C and identifies each shipment's first reading; these are change thresholds, not checks against the shipment's allowed temperature range.
 
 ### 8. Subquery Analytics (`sql/08_subquery_analytics.sql`)
-Provides dynamic fuel-cost outlier analysis and Gold-customer shipment revenue analysis. The Gold customer audit is packaged as a runnable pipeline under `pipelines/gold_customer_shipment_audit/`.
+Provides dynamic fuel-cost outlier analysis, Gold-customer shipment revenue analysis, and a correlated `NOT EXISTS` query for active shipments without invoices. The Gold-customer and active unbilled shipment audits are packaged under `pipelines/`.
 
 ---
 
@@ -96,7 +100,13 @@ gulfchill-data-pipeline/
 ├── README.md                          # Business overview, analytics, and run instructions
 ├── .gitignore                         # Environment & data artifact exclusions
 ├── pipelines/
-│   └── gold_customer_shipment_audit/  # Runnable SQL reporting pipeline project
+│   ├── gold_customer_shipment_audit/  # Gold customer revenue reporting pipeline
+│   │   ├── README.md
+│   │   └── sql/
+│   │       ├── 01_create_audit_view.sql
+│   │       ├── 02_validate_audit.sql
+│   │       └── 03_run_audit.sql
+│   └── active_unbilled_shipments_audit/ # Active unbilled shipment reporting pipeline
 │       ├── README.md
 │       └── sql/
 │           ├── 01_create_audit_view.sql
@@ -122,7 +132,7 @@ gulfchill-data-pipeline/
 ### Prerequisites
 * Microsoft SQL Server (2019+ or SQL Express)
 * SQL Server Management Studio (SSMS) or Azure Data Studio
-* An existing `Gulfchill` database with the `dbo.customers` and `dbo.shipments` source tables
+* An existing `Gulfchill` database with the `dbo.customers`, `dbo.shipments`, and `dbo.invoices` source tables
 
 The source dataset is local and is not included in this repository. The Gold audit pipeline expects those tables to already exist. The optional CSV profiler requires Python 3.10+ and `pandas`; provide the CSV path as a command-line argument.
 
@@ -133,8 +143,8 @@ The source dataset is local and is not included in this repository. The Gold aud
    cd gulfchill-data-pipeline
    ```
 
-2. **Run the Gold customer audit pipeline:**
-   Follow `pipelines/gold_customer_shipment_audit/README.md` to publish, validate, and run the audit.
+2. **Run a reporting pipeline:**
+   Follow the README in either `pipelines/gold_customer_shipment_audit/` or `pipelines/active_unbilled_shipments_audit/` to publish, validate, and run the audit.
 
 3. **Optionally inspect a CSV:**
    ```bash
