@@ -1,25 +1,23 @@
-# GulfChill Logistics: Cold-Chain Data Warehouse & Analytics Engine
+# GulfChill Logistics: Data Engineering Learning Portfolio
 
-[![Database](https://img.shields.io/badge/Database-SQL_Server_2022-CC292B?logo=microsoft-sql-server&logoColor=white)](#)
-[![Python](https://img.shields.io/badge/Python-3.14-3776AB?logo=python&logoColor=white)](#)
-[![Data Quality](https://img.shields.io/badge/Data_Quality-Pandas_%7C_PyODBC-150458?logo=pandas&logoColor=white)](#)
-[![License](https://img.shields.io/badge/License-MIT-green.svg)](#)
+[![Database](https://img.shields.io/badge/Database-SQL_Server_2019%2B-CC292B?logo=microsoft-sql-server&logoColor=white)](#)
 
-A production-grade relational data warehouse and analytical query engine engineered for **GulfChill Logistics**—a cold-chain transport provider managing refrigerated fleet telemetry, operational SLA tracking, and financial receivables settlement across the Gulf region.
+A hands-on SQL Server and Python learning portfolio built around GulfChill's cold-chain logistics data. It contains SQL learning modules and a runnable reporting pipeline project. The repository is a learning project; pipeline automation and production deployment are not yet implemented.
 
 ---
 
-## 📌 Architecture & Pipeline Flow
+## 📌 Current Pipeline Project
 
 ```mermaid
 flowchart LR
-    A["Raw IoT Telematics & ERP Records"] --> B["Python Ingestion & Profiling (Pandas / PyODBC)"]
-    B --> C["SQL Server Relational Data Warehouse"]
-    C --> D["Analytical Transformations & Window Functions"]
-    C --> E["Accounts Receivable Aging Engine"]
-    D --> F["Executive KPI Dashboards & Operational Audits"]
-    E --> F
+    A["dbo.customers"] --> C["Gold customer IN subquery"]
+    B["dbo.shipments"] --> C
+    C --> D["analytics.vw_gold_customer_shipment_audit"]
+    D --> E["Output validation"]
+    E --> F["Revenue-sorted audit report"]
 ```
+
+The [Gold Customer Shipment Audit](pipelines/gold_customer_shipment_audit/README.md) is the first packaged pipeline project. It publishes a current reporting view, validates its output, and provides an ordered report query. It runs manually in SQL Server Management Studio.
 
 ---
 
@@ -30,7 +28,7 @@ In cold-chain refrigerated logistics, operations face strict operational and com
 2. **On-Time Delivery Compliance:** Dynamic lead-time tracking between scheduled and actual delivery stamps.
 3. **Working Capital & Delayed Receivables:** Hundreds of active commercial accounts where delayed customer payments risk operational liquidity.
 
-This repository provides the core relational architecture, automated quality audits, and high-performance T-SQL transformation pipelines to address these challenges.
+The SQL learning modules explore queries for these business areas. The packaged Gold customer audit is the first end-to-end reporting pipeline in the repository.
 
 ---
 
@@ -51,7 +49,7 @@ The warehouse is structured around operational facts and dimension entities:
 
 ---
 
-## ⚡ Core Engineering Implementations
+## 📚 SQL Learning Modules
 
 ### 1. Accounts Receivable Aging Engine (`sql/02_ar_aging_pipeline.sql`)
 Solves missing payment tracking via defensive NULL handling and multi-tier aging bucket classification:
@@ -65,11 +63,11 @@ Performs multi-partition fleet benchmarking and running metrics without table-lo
 * **Top-N Partition Filtering:** Leverages Common Table Expressions (CTE) to extract the Top 3 shipments per customer.
 * **Rolling Aggregations:** Computes cumulative customer revenue using frame clauses (`ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW`) alongside partition means (`AVG() OVER()`) to evaluate freight margin variance.
 
-### 3. Automated Data Quality & Profiling Suite (`scripts/data_profiling.py`)
-A Python audit harness verifying data pipeline integrity:
-* Evaluates primary key uniqueness across dispatch identifiers.
-* Generates completeness ratios across nullable telematics stamps.
-* Reports descriptive statistics for freight distance, pallet weights, and fuel consumption.
+### 3. CSV Data Profiler (`scripts/data_profiling.py`)
+A small Python utility for inspecting a local CSV file:
+* Prints column names and data types, numeric summary statistics, and null counts.
+* Reports duplicate `shipment_id` values when that column is present.
+* Reads a local file path configured in the script; it does not connect to SQL Server.
 
 ### 4. Cross-System Reconciliation Engine (`sql/04_system_reconciliation.sql`)
 Two-way automated audit reconciling Transport Management System (TMS) dispatches against ERP financial billing:
@@ -82,20 +80,16 @@ High-frequency sensor stream filter isolating the single latest telemetry ping p
 * **Network Burst Deduplication:** Utilizes `ROW_NUMBER() OVER(PARTITION BY shipment_id ORDER BY recorded_at DESC)` to prioritize the latest valid telemetry record over stale historical pings.
 * **Staging Filter Pattern:** Employs derived table filtering (`WHERE reading_version = 1`) to feed clean, deduplicated datasets into downstream dispatch dashboards.
 
-### 6. Incremental Ingestion & Lineage Stacking Engine (`sql/06_incremental_staging_union.sql`)
-Multi-source dataset consolidation injecting runtime audit lineage across operational freight states:
-* **Zero-Deduplication Overhead:** Employs `UNION ALL` to unify real-time dispatch streams with cold historical batches without expensive memory sorting.
-* **Metadata & Lineage Stamping:** Enriches every row with runtime ingestion timestamps (`GETDATE()`) and origin classification tags (`historical_record`, `livestream`, `Void`).
+### 6. Shipment Status Union Exercise (`sql/06_incremental_staging_union.sql`)
+Combines Scheduled, Delivered, and Cancelled shipment rows using `UNION ALL`, then adds a query-time timestamp and a status-based lineage label. This is a SQL exercise over one source table, not a separate incremental ingestion process.
 
 ### 7. Cold-Chain SLA Thermal Breach Detection (`sql/07_sla_thermal_breach_detection.sql`)
 Time-series event classification engine tracking consecutive sensor fluctuations for pharma/dairy regulatory compliance:
 * **Time-Series Value Windows:** Implements `LAG()` and `LEAD()` partitioned strictly by `shipment_id` to evaluate temperature delta across consecutive pings without table self-joins.
 * **SLA Shock Classification:** Identifies thermal spikes ($\ge +2.0^\circ\text{C}$), rapid chilling events ($\le -2.0^\circ\text{C}$), and trip origins (`TRIP_START`).
 
-### 8. Subquery Analytics (`sql/08_subquery_analytics.sql`)
-Begins the subqueries module with a real fleet cost audit:
-* **Dynamic Fuel Cost Audit:** Compares each shipment's fuel cost with a scalar subquery that calculates the current fleet-wide average, then sorts qualifying shipments from highest cost to lowest.
-* **Gold Customer Shipment Audit:** Uses a `WHERE ... IN` subquery to select shipments belonging to Gold-tier customers and ranks them by revenue.
+### 8. Subquery Practice (`sql/08_subquery_analytics.sql`)
+Contains practice queries for a dynamic fleet fuel-cost audit and the Gold customer shipment audit. The Gold customer business request is packaged separately as a runnable project under `pipelines/gold_customer_shipment_audit/`.
 
 ---
 
@@ -103,8 +97,15 @@ Begins the subqueries module with a real fleet cost audit:
 
 ```text
 gulfchill-data-pipeline/
-├── README.md                          # Production architecture & documentation
+├── README.md                          # Project overview, learning modules, and run instructions
 ├── .gitignore                         # Environment & data artifact exclusions
+├── pipelines/
+│   └── gold_customer_shipment_audit/  # Runnable SQL reporting pipeline project
+│       ├── README.md
+│       └── sql/
+│           ├── 01_create_audit_view.sql
+│           ├── 02_validate_audit.sql
+│           └── 03_run_audit.sql
 ├── sql/
 │   ├── 01_schema_ddl.sql             # Full DDL constraints, keys, and table definitions
 │   ├── 02_ar_aging_pipeline.sql      # Accounts receivable reconciliation & aging engine
@@ -125,7 +126,9 @@ gulfchill-data-pipeline/
 ### Prerequisites
 * Microsoft SQL Server (2019+ or SQL Express)
 * SQL Server Management Studio (SSMS) or Azure Data Studio
-* Python 3.10+ with `pandas` and `pyodbc`
+* An existing `Gulfchill` database with the `dbo.customers` and `dbo.shipments` source tables
+
+The source dataset is local and is not included in this repository. The Gold audit pipeline expects those tables to already exist. The optional CSV profiler requires Python 3.10+ and `pandas`; set its input path in the script before running it.
 
 ### Local Deployment
 1. **Clone the repository:**
@@ -134,13 +137,10 @@ gulfchill-data-pipeline/
    cd gulfchill-data-pipeline
    ```
 
-2. **Deploy Database Schema:**
-   Open and execute `sql/01_schema_ddl.sql` inside SSMS against your local SQL instance.
+2. **Run the Gold customer audit pipeline:**
+   Follow `pipelines/gold_customer_shipment_audit/README.md` to publish, validate, and run the audit.
 
-3. **Run Financial & Analytical Pipelines:**
-   Execute `sql/02_ar_aging_pipeline.sql` and `sql/03_window_functions.sql` to generate analytical views.
-
-4. **Run Data Quality Profiler:**
+3. **Optionally inspect a CSV:**
    ```bash
    python scripts/data_profiling.py
    ```
