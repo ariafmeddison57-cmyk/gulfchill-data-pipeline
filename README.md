@@ -87,6 +87,7 @@ Groups three business analyses in the order they were built:
 * **Fuel Cost Outliers:** A scalar `WHERE` subquery recalculates the fleet's average fuel cost and returns shipments above it. The local dataset returned 2,438 rows.
 * **Gold Customer Shipments:** A `WHERE ... IN` subquery selects shipments belonging to Gold-tier customers, sorted by revenue. The local dataset returned 2,960 rows.
 * **Active Shipments Without Invoices:** A correlated `NOT EXISTS` subquery finds shipments with no invoice while excluding cancelled shipments. The local dataset returned 22 rows, all Scheduled.
+* **Customer Invoice Exposure:** A pre-aggregated invoice subquery is `LEFT JOIN`ed to customers, preserving one row per customer and showing invoice counts and totals. The local dataset returned 63 rows.
 
 These are runnable analytical queries against the existing `Gulfchill` source tables. The counts are local-data baselines and can change when the source data changes.
 

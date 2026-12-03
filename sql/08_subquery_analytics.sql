@@ -61,3 +61,26 @@ WHERE status <> N'Cancelled'
   )
 ORDER BY shipment_id;
 GO
+
+-- ============================================================================
+-- Ticket 4: Customer Invoice Exposure
+-- Business request: summarize invoice counts and amounts for every customer.
+-- ============================================================================
+
+SELECT
+    c.customer_id,
+    c.name,
+    COALESCE(invoice_summary.invoice_count, 0) AS invoice_count,
+    COALESCE(invoice_summary.total_invoice_amount, 0) AS total_invoice_amount
+FROM dbo.customers AS c
+LEFT JOIN (
+    SELECT
+        customer_id,
+        COUNT(invoice_id) AS invoice_count,
+        SUM(amount_qar) AS total_invoice_amount
+    FROM dbo.invoices
+    GROUP BY customer_id
+) AS invoice_summary
+    ON invoice_summary.customer_id = c.customer_id
+ORDER BY total_invoice_amount DESC, c.customer_id ASC;
+GO
