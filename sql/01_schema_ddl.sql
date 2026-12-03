@@ -40,11 +40,13 @@ GO
 
 -- 4. Dimension: Refrigerated Fleet Vehicles
 CREATE TABLE dbo.vehicles (
-    vehicle_id INT IDENTITY(1,1) PRIMARY KEY,
-    plate_number NVARCHAR(50) NOT NULL UNIQUE,
-    vehicle_type NVARCHAR(100) NOT NULL,    -- 'Reefer Van', 'Heavy Reefer Truck'
-    capacity_kg DECIMAL(10,2) NOT NULL,
-    status NVARCHAR(50) NOT NULL             -- 'ACTIVE', 'MAINTENANCE', 'DECOMMISSIONED'
+    vehicle_id INT PRIMARY KEY,
+    plate NVARCHAR(100) NULL,
+    vehicle_type NVARCHAR(100) NULL,
+    capacity_pallets INT NULL,
+    temp_capability NVARCHAR(100) NULL,
+    purchase_date DATE NULL,
+    status NVARCHAR(100) NULL
 );
 GO
 
