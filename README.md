@@ -15,7 +15,7 @@ flowchart LR
     C --> D["Audit and reporting results"]
 ```
 
-The SQL files are grouped by analytical topic under `sql/`. The subquery module combines fuel-cost analysis, Gold-customer shipment analysis, and unbilled-shipment detection.
+The SQL files are grouped by analytical topic under `sql/`. The subquery module covers fuel-cost analysis, Gold-customer shipments, invoice gaps, and customer invoice exposure.
 
 ---
 
@@ -103,6 +103,12 @@ Groups four business analyses in the order they were built:
 
 These queries run against the core schema and transformed portfolio sample. Results differ from the full local source database because the published dataset is a transformed subset.
 
+### 9. Latest Shipment Snapshot by Vehicle (`sql/09_fleet_latest_shipment_snapshot.sql`)
+Builds a current fleet view with each vehicle's most recent shipment:
+* Uses `ROW_NUMBER()` per vehicle to select one shipment.
+* Uses `shipment_id` as a tie-breaker so equal scheduled delivery dates return a deterministic row.
+* Starts from `dbo.vehicles` and `LEFT JOIN`s the latest shipment, keeping vehicles with no shipment history.
+
 ---
 
 ## 📁 Repository Structure
@@ -120,7 +126,8 @@ gulfchill-data-pipeline/
 │   ├── 05_telematics_deduplication.sql # Latest shipment temperature reading query
 │   ├── 06_incremental_staging_union.sql # Shipment status and lineage query
 │   ├── 07_sla_thermal_breach_detection.sql # Shipment temperature change query
-│   └── 08_subquery_analytics.sql        # Fuel-cost and customer revenue analytics
+│   ├── 08_subquery_analytics.sql        # Fuel-cost and customer revenue analytics
+│   └── 09_fleet_latest_shipment_snapshot.sql # Latest shipment per vehicle
 ├── scripts/
 │   ├── data_profiling.py             # Local CSV profiling utility
 │   └── export_portfolio_sample.py    # Rebuilds the transformed sample from local Gulfchill
