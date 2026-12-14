@@ -1,0 +1,29 @@
+﻿vehicle_id,plate,vehicle_type,capacity_pallets,temp_capability,purchase_date,status
+15,SAMPLE-PLATE-001,Reefer Van,5,Chilled,2022-05-04,Active
+7,SAMPLE-PLATE-002,Reefer Van,5,Chilled,2023-05-27,Active
+17,SAMPLE-PLATE-003,Reefer Van,5,Chilled,2021-09-22,Active
+21,SAMPLE-PLATE-004,Reefer Van,5,Chilled,2020-03-23,Active
+28,SAMPLE-PLATE-005,Reefer Van,5,Chilled,2025-08-03,Active
+4,SAMPLE-PLATE-006,Reefer Van,5,Chilled,2022-01-11,Active
+5,SAMPLE-PLATE-007,Reefer Van,5,Chilled,2022-03-17,Active
+26,SAMPLE-PLATE-008,Reefer Van,5,Chilled,2021-11-25,In Workshop
+12,SAMPLE-PLATE-009,Reefer Van,5,Chilled,2025-11-24,Active
+27,SAMPLE-PLATE-010,Reefer Van,5,Chilled,2020-02-01,Active
+14,SAMPLE-PLATE-011,Reefer Van,5,Chilled,2024-04-08,Active
+1,SAMPLE-PLATE-012,Reefer Van,5,Chilled,2021-11-15,Active
+24,SAMPLE-PLATE-013,Reefer Van,5,Chilled,2021-08-05,Active
+6,SAMPLE-PLATE-014,Reefer Van,5,Chilled,2025-07-03,Active
+9,SAMPLE-PLATE-015,Reefer Truck 10T,10,Multi-temp,2021-01-12,Active
+13,SAMPLE-PLATE-016,Reefer Truck 10T,10,Multi-temp,2023-07-03,Active
+2,SAMPLE-PLATE-017,Reefer Truck 10T,10,Multi-temp,2025-05-30,Active
+25,SAMPLE-PLATE-018,Reefer Truck 10T,10,Multi-temp,2025-12-22,Active
+20,SAMPLE-PLATE-019,Reefer Truck 10T,10,Multi-temp,2025-03-19,Active
+11,SAMPLE-PLATE-020,Reefer Truck 10T,10,Multi-temp,2021-02-17,Active
+19,SAMPLE-PLATE-021,Reefer Truck 10T,10,Multi-temp,2025-09-01,Active
+23,SAMPLE-PLATE-022,Reefer Truck 10T,10,Multi-temp,2022-08-11,Active
+8,SAMPLE-PLATE-023,Freezer Truck,10,Frozen,2025-11-20,Active
+16,SAMPLE-PLATE-024,Freezer Truck,10,Frozen,2025-09-17,Active
+3,SAMPLE-PLATE-025,Freezer Truck,10,Frozen,2022-04-12,Active
+22,SAMPLE-PLATE-026,Freezer Truck,10,Frozen,2023-12-24,Active
+18,SAMPLE-PLATE-027,Reefer Trailer,25,Multi-temp,2024-10-15,Active
+10,SAMPLE-PLATE-028,Reefer Trailer,25,Multi-temp,2024-06-09,Active

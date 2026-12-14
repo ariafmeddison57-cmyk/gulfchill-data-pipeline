@@ -2,7 +2,7 @@
 
 [![Database](https://img.shields.io/badge/Database-SQL_Server_2019%2B-CC292B?logo=microsoft-sql-server&logoColor=white)](#)
 
-Business-focused SQL Server analytics and reporting for GulfChill's cold-chain logistics operation. This repository contains the relational schema, business-oriented SQL modules, and a CSV profiling utility.
+Business-focused SQL Server analytics and reporting for GulfChill's cold-chain logistics operation. The repository includes the core relational schema, business-oriented SQL modules, a transformed portfolio dataset, and utilities for data profiling and sample export.
 
 ---
 
@@ -24,7 +24,7 @@ The SQL files are grouped by analytical topic under `sql/`. The subquery module 
 In cold-chain refrigerated logistics, operations face strict operational and compliance boundaries:
 1. **Perishable Cargo Integrity:** Temperature excursions outside strict thresholds (`DEEP_FREEZE`: -18°C, `CHILLED`: 2°C to 8°C) ruin goods and breach SLAs.
 2. **On-Time Delivery Compliance:** Dynamic lead-time tracking between scheduled and actual delivery stamps.
-3. **Working Capital & Delayed Receivables:** Hundreds of active commercial accounts where delayed customer payments risk operational liquidity.
+3. **Working Capital & Delayed Receivables:** Customer accounts with credit terms where delayed payments can affect operational liquidity.
 
 The SQL modules address these business areas through financial, shipment, and telemetry analysis.
 
@@ -37,13 +37,25 @@ The warehouse is structured around operational facts and dimension entities:
 | Entity Name | Entity Type | Role & Key Metrics |
 | :--- | :--- | :--- |
 | `dbo.customers` | Dimension | Commercial accounts, contract tiers (`Gold`, `Silver`, `Bronze`), credit terms |
-| `dbo.warehouses` | Dimension | Cold storage distribution hubs, temperature zones, sqm capacity |
+| `dbo.warehouses` | Dimension | Cold storage distribution hubs and pallet capacity |
 | `dbo.vehicles` | Dimension | Refrigerated fleet (Reefer vans & heavy trucks), maintenance lifecycle |
 | `dbo.drivers` | Dimension | Certified operators, home distribution centers, hire tenure |
-| `dbo.shipments` | Fact | 6,500+ freight dispatches, pickup/drop-off timestamps, distance, pallet volume, revenue, fuel costs |
-| `dbo.invoices` | Fact | 6,300+ billing statements, credit due dates, and settlement timestamps |
-| `dbo.temp_readings` | Fact (IoT) | 14,035 IoT sensor readings (`reading_id`, `shipment_id`, `recorded_at`, `temp_c`) across 6,370 shipments |
-| `dbo.maintenance` | Fact | Fleet overhaul logs, repair costs, and odometer intervals |
+| `dbo.shipments` | Fact | Freight dispatches, pickup/drop-off timestamps, distance, pallet volume, revenue, fuel costs |
+| `dbo.invoices` | Fact | Billing statements, credit due dates, and settlement timestamps |
+| `dbo.temp_readings` | Fact (IoT) | Sensor readings linked to shipments by `shipment_id` |
+| `dbo.maintenance` | Fact | Fleet service records, repair costs, and downtime |
+
+The portable schema and sample focus on these eight core tables. The local source database may include additional tables outside the current analytics modules.
+
+## 📦 Portfolio Dataset
+
+The checked-in files under `data/portfolio_sample/` are a **de-identified, transformed sample derived from the local GulfChill database**. They preserve the relationships and business categories used by the SQL modules while replacing direct identifiers and altering sensitive values.
+
+The current sample contains 63 customers, 4 warehouses, 35 drivers, 28 vehicles, 1,098 shipments, 885 invoices, 296 maintenance records, and 1,944 temperature readings. It includes delivered, scheduled, and cancelled shipments; unpaid invoices; and shipments without invoices. Some customers have no delivered shipments in the sample, so the customer-level `LEFT JOIN` analyses can demonstrate that case.
+
+For the sample, names and vehicle plates are replaced, location labels are generalized, IDs are remapped, and dates are shifted. Financial amounts, distances, temperature readings, maintenance downtime, capacity values, and credit terms are adjusted. It is a representative working sample, not a full copy of the source database; query row counts and rankings may differ from local source results.
+
+`sql/00_load_portfolio_sample.sql` loads the sample into an empty `Gulfchill` database after the schema has been created. The CSV files are included for inspection and use with the Python profiler.
 
 ---
 
@@ -83,13 +95,13 @@ Combines Scheduled, Delivered, and Cancelled rows from `dbo.shipments` using `UN
 Uses `LAG()` and `LEAD()` to compare consecutive sensor readings per shipment. It flags changes of at least +2°C or at most -2°C and identifies each shipment's first reading; these are change thresholds, not checks against the shipment's allowed temperature range.
 
 ### 8. Subquery Analytics (`sql/08_subquery_analytics.sql`)
-Groups three business analyses in the order they were built:
-* **Fuel Cost Outliers:** A scalar `WHERE` subquery recalculates the fleet's average fuel cost and returns shipments above it. The local dataset returned 2,438 rows.
-* **Gold Customer Shipments:** A `WHERE ... IN` subquery selects shipments belonging to Gold-tier customers, sorted by revenue. The local dataset returned 2,960 rows.
-* **Active Shipments Without Invoices:** A correlated `NOT EXISTS` subquery finds shipments with no invoice while excluding cancelled shipments. The local dataset returned 22 rows, all Scheduled.
-* **Customer Invoice Exposure:** A pre-aggregated invoice subquery is `LEFT JOIN`ed to customers, preserving one row per customer and showing invoice counts and totals. The local dataset returned 63 rows.
+Groups four business analyses in the order they were built:
+* **Fuel Cost Outliers:** A scalar `WHERE` subquery recalculates the fleet's average fuel cost and returns shipments above it.
+* **Gold Customer Shipments:** A `WHERE ... IN` subquery selects shipments belonging to Gold-tier customers, sorted by revenue.
+* **Active Shipments Without Invoices:** A correlated `NOT EXISTS` subquery finds shipments with no invoice while excluding cancelled shipments.
+* **Customer Invoice Exposure:** A pre-aggregated invoice subquery is `LEFT JOIN`ed to customers, preserving one row per customer and showing invoice counts and totals.
 
-These are runnable analytical queries against the existing `Gulfchill` source tables. The counts are local-data baselines and can change when the source data changes.
+These queries run against the core schema and transformed portfolio sample. Results differ from the full local source database because the published dataset is a transformed subset.
 
 ---
 
@@ -100,6 +112,7 @@ gulfchill-data-pipeline/
 ├── README.md                          # Business overview, analytics, and run instructions
 ├── .gitignore                         # Environment & data artifact exclusions
 ├── sql/
+│   ├── 00_load_portfolio_sample.sql  # Loads the transformed portfolio sample
 │   ├── 01_schema_ddl.sql             # Full DDL constraints, keys, and table definitions
 │   ├── 02_ar_aging_pipeline.sql      # Invoice payment status and days-past-due query
 │   ├── 03_window_functions.sql       # Advanced analytical ranking and aggregate window queries
@@ -108,8 +121,11 @@ gulfchill-data-pipeline/
 │   ├── 06_incremental_staging_union.sql # Shipment status and lineage query
 │   ├── 07_sla_thermal_breach_detection.sql # Shipment temperature change query
 │   └── 08_subquery_analytics.sql        # Fuel-cost and customer revenue analytics
-└── scripts/
-    └── data_profiling.py             # Local CSV profiling utility
+├── scripts/
+│   ├── data_profiling.py             # Local CSV profiling utility
+│   └── export_portfolio_sample.py    # Rebuilds the transformed sample from local Gulfchill
+└── data/
+    └── portfolio_sample/             # De-identified CSVs for the eight core tables
 ```
 
 ---
@@ -119,9 +135,8 @@ gulfchill-data-pipeline/
 ### Prerequisites
 * Microsoft SQL Server (2019+ or SQL Express)
 * SQL Server Management Studio (SSMS) or Azure Data Studio
-* An existing `Gulfchill` database with the `dbo.customers`, `dbo.shipments`, `dbo.invoices`, and `dbo.temp_readings` tables
-
-The source dataset is local and is not included in this repository. The optional CSV profiler requires Python 3.10+ and `pandas`; provide the CSV path as a command-line argument.
+* The optional CSV profiler requires Python 3.10+ and `pandas`; provide the CSV path as a command-line argument.
+* Rebuilding the transformed sample requires `pyodbc`, Microsoft ODBC Driver 18 for SQL Server, and read access to a local `Gulfchill` database.
 
 ### Local Deployment
 1. **Clone the repository:**
@@ -130,13 +145,23 @@ The source dataset is local and is not included in this repository. The optional
    cd gulfchill-data-pipeline
    ```
 
-2. **Run an SQL module:**
-   Open a script under `sql/` in SSMS or Azure Data Studio and execute it against the `Gulfchill` database.
+2. **Create and load the sample database:**
+   Create an empty database named `Gulfchill`, then execute `sql/01_schema_ddl.sql` followed by `sql/00_load_portfolio_sample.sql` in SSMS or Azure Data Studio.
 
-3. **Optionally inspect a CSV:**
+3. **Run an SQL module:**
+   Open an analytical query under `sql/` in SSMS or Azure Data Studio and execute it against the sample database.
+
+4. **Optionally profile the shipment sample:**
    ```bash
-   python scripts/data_profiling.py path/to/shipments.csv
+   python scripts/data_profiling.py data/portfolio_sample/shipments.csv
    ```
+
+5. **Rebuild the transformed sample from a local source database (Windows):**
+   ```bash
+   python -m pip install pyodbc
+   python scripts/export_portfolio_sample.py --server "localhost\SQLEXPRESS" --database Gulfchill
+   ```
+   The exporter reads the local source and writes only the transformed CSV files and SQL loader; raw source rows are not written to disk.
 
 ---
 

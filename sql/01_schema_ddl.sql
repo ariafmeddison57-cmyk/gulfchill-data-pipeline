@@ -1,46 +1,46 @@
--- ==============================================================================
--- GulfChill Logistics Data Warehouse - Core Relational Schema DDL
+-- ============================================================================
+-- GulfChill Logistics - Core Analytics Schema
 -- Database Engine: Microsoft SQL Server
--- Domain: Cold-Chain Logistics, Fleet Telematics & Financial Settlement
--- ==============================================================================
+--
+-- This portable schema covers the eight core tables used by the SQL modules.
+-- Column names and types are aligned with the local Gulfchill source database.
+-- IDs are supplied by the source/load process; they are not IDENTITY columns.
+-- ============================================================================
 
 USE Gulfchill;
 GO
 
--- 1. Dimension: Customers
 CREATE TABLE dbo.customers (
-    customer_id INT IDENTITY(1,1) PRIMARY KEY,
-    name NVARCHAR(150) NOT NULL,
-    industry NVARCHAR(100) NOT NULL,
-    city NVARCHAR(100) NOT NULL,
-    contract_tier NVARCHAR(50) NOT NULL,     -- 'Gold', 'Silver', 'Bronze'
-    credit_days INT NOT NULL DEFAULT 30,
-    signup_date DATE NOT NULL
+    customer_id INT NOT NULL PRIMARY KEY,
+    name NVARCHAR(100) NULL,
+    industry NVARCHAR(100) NULL,
+    city NVARCHAR(100) NULL,
+    contract_tier NVARCHAR(100) NULL,
+    credit_days INT NULL,
+    signup_date DATE NULL
 );
 GO
 
--- 2. Dimension: Warehouses (Cold Storage Hubs)
 CREATE TABLE dbo.warehouses (
-    warehouse_id INT IDENTITY(1,1) PRIMARY KEY,
-    name NVARCHAR(150) NOT NULL,
-    city NVARCHAR(100) NOT NULL,
-    capacity_sqm INT NOT NULL,
-    temp_zones NVARCHAR(100) NOT NULL       -- 'Deep Frozen', 'Chilled', 'Ambient'
+    warehouse_id INT NOT NULL PRIMARY KEY,
+    name NVARCHAR(100) NULL,
+    city NVARCHAR(100) NULL,
+    capacity_pallets INT NULL
 );
 GO
 
--- 3. Dimension: Fleet Drivers
 CREATE TABLE dbo.drivers (
-    driver_id INT IDENTITY(1,1) PRIMARY KEY,
-    full_name NVARCHAR(150) NOT NULL,
-    hire_date DATE NOT NULL,
-    home_warehouse_id INT FOREIGN KEY REFERENCES dbo.warehouses(warehouse_id)
+    driver_id INT NOT NULL PRIMARY KEY,
+    full_name NVARCHAR(100) NULL,
+    hire_date DATE NULL,
+    home_warehouse_id INT NULL,
+    CONSTRAINT FK_drivers_warehouses
+        FOREIGN KEY (home_warehouse_id) REFERENCES dbo.warehouses(warehouse_id)
 );
 GO
 
--- 4. Dimension: Refrigerated Fleet Vehicles
 CREATE TABLE dbo.vehicles (
-    vehicle_id INT PRIMARY KEY,
+    vehicle_id INT NOT NULL PRIMARY KEY,
     plate NVARCHAR(100) NULL,
     vehicle_type NVARCHAR(100) NULL,
     capacity_pallets INT NULL,
@@ -50,57 +50,69 @@ CREATE TABLE dbo.vehicles (
 );
 GO
 
--- 5. Fact Table: Shipments
 CREATE TABLE dbo.shipments (
-    shipment_id INT IDENTITY(1,1) PRIMARY KEY,
-    customer_id INT NOT NULL FOREIGN KEY REFERENCES dbo.customers(customer_id),
-    origin_warehouse_id INT NOT NULL FOREIGN KEY REFERENCES dbo.warehouses(warehouse_id),
-    destination_city NVARCHAR(100) NOT NULL,
-    vehicle_id INT NOT NULL FOREIGN KEY REFERENCES dbo.vehicles(vehicle_id),
-    driver_id INT NOT NULL FOREIGN KEY REFERENCES dbo.drivers(driver_id),
-    temp_zone NVARCHAR(50) NOT NULL,         -- 'DEEP_FREEZE' (-18C), 'CHILLED' (2C to 8C)
-    temp_min_c FLOAT NOT NULL,
-    temp_max_c FLOAT NOT NULL,
-    scheduled_pickup DATETIME2 NOT NULL,
+    shipment_id INT NOT NULL PRIMARY KEY,
+    customer_id INT NULL,
+    origin_warehouse_id INT NULL,
+    destination_city NVARCHAR(100) NULL,
+    vehicle_id INT NULL,
+    driver_id INT NULL,
+    temp_zone NVARCHAR(100) NULL,
+    temp_min_c FLOAT NULL,
+    temp_max_c FLOAT NULL,
+    scheduled_pickup DATETIME2 NULL,
     actual_pickup DATETIME2 NULL,
-    scheduled_delivery DATETIME2 NOT NULL,
+    scheduled_delivery DATETIME2 NULL,
     actual_delivery DATETIME2 NULL,
-    status NVARCHAR(50) NOT NULL,            -- 'Delivered', 'Scheduled', 'Cancelled'
-    distance_km FLOAT NOT NULL,
-    pallets INT NOT NULL,
-    revenue_qar DECIMAL(12,2) NOT NULL,
-    fuel_cost_qar DECIMAL(12,2) NOT NULL
+    status NVARCHAR(100) NULL,
+    distance_km FLOAT NULL,
+    pallets INT NULL,
+    revenue_qar DECIMAL(12,2) NULL,
+    fuel_cost_qar DECIMAL(12,2) NULL,
+    CONSTRAINT FK_shipments_customers
+        FOREIGN KEY (customer_id) REFERENCES dbo.customers(customer_id),
+    CONSTRAINT FK_shipments_warehouses
+        FOREIGN KEY (origin_warehouse_id) REFERENCES dbo.warehouses(warehouse_id),
+    CONSTRAINT FK_shipments_vehicles
+        FOREIGN KEY (vehicle_id) REFERENCES dbo.vehicles(vehicle_id),
+    CONSTRAINT FK_shipments_drivers
+        FOREIGN KEY (driver_id) REFERENCES dbo.drivers(driver_id)
 );
 GO
 
--- 6. Fact Table: Financial Invoices & Accounts Receivable
 CREATE TABLE dbo.invoices (
-    invoice_id INT IDENTITY(1,1) PRIMARY KEY,
-    shipment_id INT NOT NULL FOREIGN KEY REFERENCES dbo.shipments(shipment_id),
-    customer_id INT NOT NULL FOREIGN KEY REFERENCES dbo.customers(customer_id),
-    invoice_date DATE NOT NULL,
-    due_date DATE NOT NULL,
-    amount_qar DECIMAL(12,2) NOT NULL,
-    paid_date DATE NULL                      -- NULL indicates outstanding unpaid receivable
+    invoice_id INT NOT NULL PRIMARY KEY,
+    shipment_id INT NULL,
+    customer_id INT NULL,
+    invoice_date DATE NULL,
+    due_date DATE NULL,
+    amount_qar DECIMAL(12,2) NULL,
+    paid_date DATE NULL,
+    CONSTRAINT FK_invoices_shipments
+        FOREIGN KEY (shipment_id) REFERENCES dbo.shipments(shipment_id),
+    CONSTRAINT FK_invoices_customers
+        FOREIGN KEY (customer_id) REFERENCES dbo.customers(customer_id)
 );
 GO
 
--- 7. Fact Table: Vehicle Maintenance Events
 CREATE TABLE dbo.maintenance (
-    maintenance_id INT IDENTITY(1,1) PRIMARY KEY,
-    vehicle_id INT NOT NULL FOREIGN KEY REFERENCES dbo.vehicles(vehicle_id),
-    maintenance_date DATE NOT NULL,
-    cost_qar DECIMAL(12,2) NOT NULL,
-    service_type NVARCHAR(100) NOT NULL,
-    odometer_km INT NOT NULL
+    maintenance_id INT NOT NULL PRIMARY KEY,
+    vehicle_id INT NULL,
+    service_date DATE NULL,
+    service_type NVARCHAR(100) NULL,
+    cost_qar DECIMAL(12,2) NULL,
+    downtime_hours FLOAT NULL,
+    CONSTRAINT FK_maintenance_vehicles
+        FOREIGN KEY (vehicle_id) REFERENCES dbo.vehicles(vehicle_id)
 );
 GO
 
--- 8. Fact Table: IoT Cold-Chain Telematics (High-Frequency Temperature Readings)
 CREATE TABLE dbo.temp_readings (
-    reading_id INT IDENTITY(1,1) PRIMARY KEY,
-    shipment_id INT NOT NULL FOREIGN KEY REFERENCES dbo.shipments(shipment_id),
-    recorded_at DATETIME2 NOT NULL,
-    temp_c FLOAT NOT NULL
+    reading_id INT NOT NULL PRIMARY KEY,
+    shipment_id INT NULL,
+    recorded_at DATETIME2 NULL,
+    temp_c FLOAT NULL,
+    CONSTRAINT FK_temp_readings_shipments
+        FOREIGN KEY (shipment_id) REFERENCES dbo.shipments(shipment_id)
 );
 GO

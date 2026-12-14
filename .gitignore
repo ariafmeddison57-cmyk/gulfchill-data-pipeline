@@ -17,6 +17,11 @@ venv/
 *.xlsx
 *.parquet
 
+# Checked-in, transformed portfolio sample
+!data/
+!data/portfolio_sample/
+!data/portfolio_sample/*.csv
+
 # OS artifacts
 Thumbs.db
 Desktop.ini
