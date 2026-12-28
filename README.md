@@ -109,6 +109,14 @@ Builds a current fleet view with each vehicle's most recent shipment:
 * Uses `shipment_id` as a tie-breaker so equal scheduled delivery dates return a deterministic row.
 * Starts from `dbo.vehicles` and `LEFT JOIN`s the latest shipment, keeping vehicles with no shipment history.
 
+### 10. Customer Delivery and Finance Scorecard (`sql/10_customer_delivery_scorecard.sql`)
+Creates `dbo.vw_customer_delivery_scorecard`, a reusable one-row-per-customer report for Commercial and Finance:
+* Aggregates delivered shipment performance and invoice balances separately before joining them to customers, preventing row multiplication.
+* Calculates on-time delivery rate, latest actual delivery date, total delivered revenue, invoice totals, and unpaid invoice amount.
+* Counts delivered shipments above the average fuel cost across all shipments.
+* Ranks only customers with delivered shipments; customers without deliveries keep a `NULL` rank and date while their counts and amounts show zero.
+* Includes a consumer query that sorts customers by revenue rank and places customers without deliveries last.
+
 ---
 
 ## 📁 Repository Structure
@@ -127,7 +135,8 @@ gulfchill-data-pipeline/
 │   ├── 06_incremental_staging_union.sql # Shipment status and lineage query
 │   ├── 07_sla_thermal_breach_detection.sql # Shipment temperature change query
 │   ├── 08_subquery_analytics.sql        # Fuel-cost and customer revenue analytics
-│   └── 09_fleet_latest_shipment_snapshot.sql # Latest shipment per vehicle
+│   ├── 09_fleet_latest_shipment_snapshot.sql # Latest shipment per vehicle
+│   └── 10_customer_delivery_scorecard.sql # Customer delivery and finance view
 ├── scripts/
 │   ├── data_profiling.py             # Local CSV profiling utility
 │   └── export_portfolio_sample.py    # Rebuilds the transformed sample from local Gulfchill
